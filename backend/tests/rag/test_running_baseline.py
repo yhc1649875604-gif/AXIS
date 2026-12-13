@@ -283,7 +283,7 @@ def test_disabled_never_connects_and_modified_manifest_never_loads(
     monkeypatch.setattr(runtime, "new_milvus_client", factory)
 
     async def run():
-        async with runtime.open_rag_runtime(RagSettings(), tmp_path) as state:
+        async with runtime.open_rag_runtime(RagSettings(mode="disabled"), tmp_path) as state:
             assert state.status == "disabled"
             assert state.milvus is None
 

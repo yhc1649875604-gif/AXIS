@@ -344,7 +344,7 @@ async def test_run_summary_removes_only_complete_safe_execution_groups(monkeypat
                             additional_kwargs={"skill_ref": {"id": "fixture"}} if reference else {"summary_safe": True})]
 
     graph = object.__new__(harness_graph.HarnessGraph)
-    graph.models = ModelRegistry([ModelEntry("qwen", "fixture", object(), supports_structured_output=True)])
+    graph.models = ModelRegistry([ModelEntry("deepseek", "fixture", object(), supports_structured_output=True)])
     graph.history = ChatContextService(None, summaries=True, get_summary_model=None,
                                        get_budget=None, policy=MemoryPolicy())
     graph.ledger = object()

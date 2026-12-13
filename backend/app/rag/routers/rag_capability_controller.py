@@ -10,6 +10,7 @@ from app.rag.routers.knowledge_base_controller import (
     unavailable,
 )
 from app.rag.runtime.deployment import development_target, document_import_configured
+from app.rag.runtime.worker_ipc import WorkerProtocolError, require_worker_socket
 from app.rag.schemas.capabilities import (
     Capability,
     CapabilityReason,
@@ -67,10 +68,20 @@ async def capabilities(
         import_reason = "import_unavailable"
     ingest = feature(import_reason)
     retrieval = feature(None if retrieval_ready else "retrieval_unavailable")
+    if available and active and retrieval_ready:
+        # 刷新时再核验通信入口，不触发推理；实际推理是否成功以本次检索为准。
+        try:
+            if not profile.model_socket:
+                raise WorkerProtocolError("模型服务未配置")
+            require_worker_socket(profile.model_socket)
+        except (OSError, WorkerProtocolError):
+            retrieval = feature("retrieval_worker_unavailable")
     if not active:
         retrieval = feature("knowledge_base_disabled")
     if not available:
-        management = ingest = retrieval = feature("rag_disabled")
+        management = ingest = retrieval = feature(
+            "rag_disabled" if profile.mode == "disabled" else "rag_not_configured"
+        )
 
     agent = feature(
         retrieval.reason_code or (None if settings.harness_enabled else "agent_unavailable")

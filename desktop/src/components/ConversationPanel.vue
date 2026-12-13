@@ -422,6 +422,10 @@ watch(() => ({
           <p v-if="active && !hasCurrentTaskMessage" role="status" class="task-context">{{ statusLabel }}
             <button v-if="checkingExecution" type="button" class="text-button" :disabled="checkBusy" @click="emit('reconcile')">重新核实</button>
           </p>
+          <p v-if="conversation && !activeModel && !active && !modelsLoading && !modelsError && models.length" class="task-context" role="status">
+            此会话原来的模型已停用。
+            <button v-if="models.some(model => model.id === 'deepseek' && model.available)" class="text-button" type="button" :disabled="modelDisabled" @click="chooseModel('deepseek')">切换到 DeepSeek</button>
+          </p>
           <p v-if="activeModel && !activeModel.available" class="info-box warning">{{ activeModel.unavailableReason || '当前模型不可用，请选择其他模型。' }}</p>
           <p v-if="attachmentReason" class="info-box" role="status">{{ attachmentReason }}</p>
           <p v-if="modelError" class="error-box agent-inline-error" role="alert">{{ modelError }}</p>

@@ -190,7 +190,8 @@ asyncio.run(serve_model_worker(Path(sys.argv[1]), build))
     child = await asyncio.create_subprocess_exec(sys.executable, "-c", code, str(path))
     try:
         async with asyncio.timeout(8):
-            while not path.exists():
+            # bind 后系统先创建节点，Worker 再收紧权限；两步完成才可用。
+            while not path.is_socket() or path.stat().st_mode & 0o777 != 0o600:
                 assert child.returncode is None
                 await asyncio.sleep(0.01)
         assert path.stat().st_mode & 0o777 == 0o600

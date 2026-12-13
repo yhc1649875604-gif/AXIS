@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, model_validator
 
-SUMMARY_MODEL_ID = "qwen"
+SUMMARY_MODEL_ID = "deepseek"
 # 仅旧 v3 历史兼容路径使用。
 LEGACY_SUMMARY_MAX_UTF8_BYTES = 4096
 SUMMARY_MAX_SECONDS = 26

@@ -21,7 +21,7 @@ npm run build
 ```sh
 cd backend
 python -m pip install pytest==9.1.1 pytest-asyncio==1.4.0
-python -m pytest -q -rs tests/test_app_lifespan.py tests/test_deploy_preflight.py tests/test_axis_ux.py
+python -m pytest -q -rs tests/test_app_lifespan.py tests/test_deploy_preflight.py tests/test_prepare.py tests/test_axis_ux.py
 ```
 
 完整测试命令是 `python -m pytest -q -rs`。知识库相关测试可能另外需要 `pymilvus` 等依赖。`requirements-rag.txt` 和 `requirements-rag-parser.txt` 分别描述不同运行环境，不要合并安装到同一个环境。
@@ -38,3 +38,14 @@ python -m pytest -q -rs tests/test_app_lifespan.py tests/test_deploy_preflight.p
 | 回复标记与工具过程 | [回复通道](../backend/app/harness/runtime/reply_channels.py) · [交互测试](../backend/tests/test_axis_ux.py) |
 | 任务领取与暂停、停止 | [Harness Worker](../backend/app/harness/workers/harness_worker.py) · [控制测试](../backend/tests/test_harness_controls.py) |
 | 文件变更与回执 | [桌面端回执测试](../desktop/tests/project-recovery.test.mjs) · [服务端恢复测试](../backend/tests/test_recovery.py) |
+
+## 源码预览验证范围
+
+| 路径 | 已检查 | 不代表 |
+| --- | --- | --- |
+| 桌面 | macOS 开发窗口渲染、隔离数据交互、26 项测试、类型检查及构建 | Windows 真机验收或正式签名安装包 |
+| 服务 | Python 3.13，示例配置与禁止外连的测试进程，229 项通过、226 项跳过；匿名接口返回 401 | 已登录真实对话、所有环境均可复现或已跑完数据库测试 |
+| 检索 | 已配置的本地模型进程对合成文本生成 1024 维向量并重排；现有集合身份、索引和描述另做只读核查 | 从空集合导入、完整检索链或公开提供托管知识库 |
+| 初始化 | 离线生成、PostgreSQL 语法解析、23 张表与 228 列中文描述覆盖、Compose 配置解析 | 真实空库执行、回滚演练或容器联调 |
+
+截图与动图是隔离界面展示，不是模型或文件操作成功的验收证据。

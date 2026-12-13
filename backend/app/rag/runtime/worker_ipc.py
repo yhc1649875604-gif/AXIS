@@ -168,7 +168,7 @@ async def open_worker_socket(path: Path, call: Callable, *, connection_limit: in
             await asyncio.gather(*tuple(active), return_exceptions=True)
 
 
-async def call_worker(path: Path, request: WorkerMessage, *, reply_deadline=None):
+def require_worker_socket(path: Path):
     _private_socket_directory(path)
     info = path.lstat()
     if (
@@ -177,6 +177,10 @@ async def call_worker(path: Path, request: WorkerMessage, *, reply_deadline=None
         or info.st_mode & 0o077
     ):
         raise WorkerProtocolError("Worker socket 类型、所有者或权限不正确")
+
+
+async def call_worker(path: Path, request: WorkerMessage, *, reply_deadline=None):
+    require_worker_socket(path)
     # 同一主机的单调时钟用于同一个绝对截止，包括连接和排队开销。
     if not 0 < request.deadline_monotonic - monotonic() <= 30:
         raise WorkerDeadline

@@ -33,3 +33,6 @@ dist/
 *.log
 *.dump
 *.pgdump
+
+# 自托管配置、实例身份与待审核 SQL（只保存在本机）
+/deploy/local/

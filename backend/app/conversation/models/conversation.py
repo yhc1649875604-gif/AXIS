@@ -47,6 +47,6 @@ class Conversation(Base):
     model_id: Mapped[str] = mapped_column(
         String(64),
         nullable=False,
-        server_default=text("'qwen'"),
-        comment="平台模型标识；新请求未显式选择时用于确定默认模型，数据库默认 qwen。",
+        server_default=text("'deepseek'"),
+        comment="会话的模型标识；新建会话使用 deepseek，历史记录保留创建或切换时的标识。",
     )

@@ -1,6 +1,6 @@
 import asyncio
 
-from app.rag.runtime.consumer_tokenizer import qwen_plus_counter
+from app.llm.services.deepseek_tokenizer import DEEPSEEK_TOKENIZER_SHA256, deepseek_token_counter
 from app.rag.runtime.identity import (
     RagUnavailable,
     bound_tokenizer,
@@ -27,11 +27,14 @@ async def build_search_binding(sessions, settings, runtime, root):
     def verify():
         embed = bound_tokenizer(root / embedding_path, runtime.embedding)
         pair = bound_tokenizer(root / group.reranker_path, runtime.reranker)
-        if profile.consumer_tokenizer_mode == "dashscope-qwen-plus":
-            actual_count, identity = qwen_plus_counter()
+        if profile.consumer_tokenizer_mode == "deepseek":
+            if settings.deepseek_tokenizer_path is None:
+                raise RagUnavailable("evidence_consumer_tokenizer_missing")
+            actual_count = deepseek_token_counter(settings.deepseek_tokenizer_path)
+            expected = DEEPSEEK_TOKENIZER_SHA256
         else:
             consumer = local_tokenizer(root / profile.consumer_tokenizer_path)
-            identity = tokenizer_identity(consumer)
+            expected = digest(tokenizer_identity(consumer))
 
             def actual_count(serialized):
                 return len(
@@ -43,7 +46,7 @@ async def build_search_binding(sessions, settings, runtime, root):
                     )
                 )
 
-        if digest(identity) != profile.consumer_tokenizer_sha256:
+        if expected != profile.consumer_tokenizer_sha256:
             raise RagUnavailable("evidence_consumer_tokenizer_mismatch")
         return embed, pair, actual_count
 

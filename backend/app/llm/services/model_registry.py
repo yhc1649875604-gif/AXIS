@@ -9,8 +9,6 @@ from app.core.chat_context_policy import SUMMARY_MODEL_ID, ModelBudget
 from app.core.exceptions import ChatRunError
 from app.conversation.schemas.chat_summary import SummaryDocument
 
-OMNI_MODEL_ID = "qwen3.8-omni-flash"
-
 
 @dataclass(frozen=True)
 class ModelEntry:
@@ -24,7 +22,7 @@ class ModelEntry:
     supports_tools: bool = False
     supports_rag_context: bool = False
     rag_model_settings: dict | None = None
-    provider: Literal["dashscope", "deepseek"] | None = None
+    provider: Literal["deepseek"] | None = None
     supports_structured_output: bool = False
     count_tokens: Callable[[str], int] | None = None
     maintenance_budget: ModelBudget | None = None

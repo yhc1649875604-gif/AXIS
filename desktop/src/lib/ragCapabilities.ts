@@ -7,7 +7,9 @@ export const ragFeatures = [
 
 type FeatureKey = typeof ragFeatures[number]
 const reasonLabels: Readonly<Record<string, string>> = {
-  rag_disabled: '当前环境未启用知识库',
+  rag_disabled: '当前服务已关闭知识库',
+  rag_not_configured: '知识库尚未配置完成，请检查向量库和文件授权配置。',
+  retrieval_worker_unavailable: '检索模型服务未连接，启动后请刷新。',
   owner_required: '仅知识库所有者可操作',
   knowledge_base_disabled: '此知识库已停用',
   import_unavailable: '文档导入受理暂不可用',

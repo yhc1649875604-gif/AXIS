@@ -192,7 +192,7 @@ def prepare_model_request(
             "secret_in_model_request", "模型请求包含受保护的服务端凭证", 422
         )
     # Provider wraps model-visible instructions and function schemas in its own template.
-    # A live Qwen tool probe charged 25 tokens more than the serialized estimate.
+    # A historic tool probe charged 25 tokens more than the serialized estimate.
     framing = 32 + 16 * len(outbound) + 32 * len(tools) + (32 if response_format else 0)
     estimated_input = entry.estimate_tokens(text) + media_tokens + framing
     remaining_input = entry.budget.available_input(limit) - estimated_input

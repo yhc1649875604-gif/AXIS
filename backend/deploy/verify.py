@@ -31,10 +31,8 @@ def prepare():
         DB_USER="offline",
         DB_PASSWORD="unused",
         HARNESS_ENABLED="true",
+        RAG__MODE="disabled",  # 断网自检，无向量库。
         DEVICE_BRIDGE_ENABLED="true",
-        QW_LLM_MODEL="qwen-plus",
-        QW_LLM_API_KEY="unused",
-        QW_LLM_BASE_URL="https://offline.invalid/v1",
         DP_LLM_MODEL="deepseek-v4-pro",
         DP_LLM_API_KEY="unused",
         DP_LLM_BASE_URL="https://offline.invalid/v1",

@@ -1,6 +1,6 @@
 # 安装与配置
 
-[返回首页](../README.md) · [独立测试](development.md) · [数据库说明](../backend/sql/README.md)
+[返回首页](../README.md) · [单机自托管](self-hosting.md) · [独立测试](development.md) · [数据库说明](../backend/sql/README.md)
 
 ## 选择要验证的范围
 
@@ -48,14 +48,14 @@ Linux amd64 容器采用单独的[哈希锁文件](../backend/deploy/linux-amd64
 | --- | --- |
 | PostgreSQL | `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD` 必须指向自己的隔离实例。现有 Harness 要求 `HARNESS_ENABLED=true` 且 `DB_NAME=harness_p1_dev`，同名不代表实例已准备好。 |
 | 身份校验 | 用独立生成的高强度随机值替换 `JWT_SECRET_KEY` 占位符，不要共享开发和正式环境的值。 |
-| DeepSeek | 示例将聊天、摘要及长期记忆设为 `deepseek`。自行填写 `DP_LLM_API_KEY`；当前[注册逻辑](../backend/app/llm/services/model_factory.py)只为已识别的端点与 `deepseek-v4-pro` 组合开放对应工具能力。能填写其他地址不等于兼容。 |
+| DeepSeek | 聊天、会话标题、摘要和记忆只使用 `deepseek`。[注册逻辑](../backend/app/llm/services/model_factory.py)核对 `https://api.deepseek.com` 或其 `/v1` 路径、`deepseek-v4-pro` 和你自己的 `DP_LLM_API_KEY`。旧会话可以手动切换，不会批量改写历史记录。 |
 | 词表 | `DEEPSEEK_TOKENIZER_PATH` 对应的文件须通过代码中登记的 SHA-256 核验。仓库不分发该文件；无可信词表时不能据此承诺长期记忆维护可用。 |
-| OSS 与其他服务 | 当前配置类要求 OSS、`QW_LLM_*`、`TAVILY_KEY` 等字段存在。示例仅用于加载，未提供可用凭证。使用上传和验真前，须自行配置存储、角色与独立验真 Worker。 |
-| 可选服务 | 默认关闭设备桥、媒体和 RAG。启用本机文件前，先核对设备相关表，API 和 Worker 都要设置 `DEVICE_BRIDGE_ENABLED=true`。Milvus、模型资源与文档解析器另行提供。 |
+| OSS 与其他服务 | 当前配置类要求 OSS、`TAVILY_KEY` 等字段存在。示例仅用于加载，未提供可用凭证。使用上传和验真前，须自行配置存储、角色与独立验真 Worker。 |
+| 可选服务 | 默认关闭设备桥和媒体，本机 RAG 默认开启。启用本机文件前，先核对设备相关表，API 和 Worker 都要设置 `DEVICE_BRIDGE_ENABLED=true`。Milvus、模型资源与文档解析器另行提供。 |
 
 ## 3. 启动业务服务的前提
 
-**空数据库请停在这里。** 当前仓库保留了开发过程中的增量 SQL 与校验脚本，缺少经空库验收的通用初始化基线。不要按文件名批量执行 SQL，不要用线上数据库跑演示或测试。先阅读[数据库说明](../backend/sql/README.md)。
+**空库先读[自托管步骤](self-hosting.md)。** 仓库提供离线候选生成器，不会在启动时自动迁移。审核执行并验收完成后再继续。原生进程读取 `backend/.env`，不会自动读取 Compose 的 `deploy/local/runtime.env`；请使用同一套核验过的连接、登录密钥与模型配置，切勿把 `target.env` 当成业务配置。
 
 如果你已有经过核验的兼容环境，可以在 `backend/` 目录用相同的 Python 环境和配置，分别启动一个 API 进程与一个执行进程。设备及临时预览要求这两个进程共享同一私有通信空间。不要把第二套服务接到已经运行的业务库。
 
@@ -71,7 +71,19 @@ python -m app.harness.workers.harness_worker
 
 附件需要另行配置后，在独立终端运行 `python -m app.assets.workers.asset_verification`。只做文本问答时不要为了消除提示而打开全部可选功能。
 
-## 4. 验收顺序
+## 4. 本机知识库
+
+已启用和已就绪是两件事。`RAG__MODE=development` 为本机默认值，HTTP 的服务端和客户端地址都必须是回环地址，**不要改成监听公网的开发服务器**。`RAG__MODE=disabled` 为显式关闭。未配置完成时，普通聊天仍可独立使用。任务默认按问题自动判断是否需要检索，不会对每一句问候都查库。
+
+基础 Compose 只提供文本任务所需进程。接入已有知识库时，建议先用原生进程逐项核对：
+
+1. 参考[配置样例](../backend/.env.example)和[环境条件](../backend/app/rag/runtime/deployment.py)，配置私网数据库 IP、Milvus HTTPS 地址、可信 CA、数据库名、令牌及与普通上传不同的原件上传角色。原件读取身份、解析器与模型分别配置。缺少所需凭据时不要复用普通上传身份。
+2. 准备匹配现有集合的 BGE-M3、重排模型及各自的 [Manifest 和指纹](../backend/app/rag/runtime/identity.py)。模型进程依赖见 [requirements-rag.txt](../backend/requirements-rag.txt)；API 与任务 Worker 也需可导入对应 Milvus 客户端和本地分词器。解析器使用[独立环境](../backend/requirements-rag-parser.txt)。模型文件和向量数据不随仓库分发。已有集合可在核准环境运行 `python -m scripts.rag.milvus_setup --inspect-collection --require-descriptions` 做只读核对。
+3. 检索证据使用 `deepseek` 分词模式，`DEEPSEEK_TOKENIZER_PATH` 指向本地词表，`RAG__RETRIEVAL_PROFILE__CONSUMER_TOKENIZER_SHA256` 要与[登记的文件摘要](../backend/app/llm/services/deepseek_tokenizer.py)一致。对象存储是文件服务，不是模型提供商。
+4. 设置 `RAG__MODEL_SOCKET` 为服务账号专用目录中的短绝对路径（父目录权限 `0700`）。在独立终端运行 `python -m app.rag.workers.model_worker`；API、Harness 与检索模型进程要能访问同一通信入口。导入还需要 `python -m app.assets.workers.asset_verification --rag-originals` 和 `python -m app.rag.workers.import_worker`，不要启动重复进程。
+5. 登录后查看知识库页面或 `/api/rag/capabilities`。管理、导入受理、检索和 Agent 问答分别报告能力。若模型服务未连接，启动后刷新；若改了配置，重启 API 和相关 Worker。用一份非敏感的测试资料核对引用与原文，不能只看状态灯。
+
+## 5. 验收顺序
 
 1. 确认客户端连的是自己的 API；未登录访问 `/api/models` 预期返回 401，这只证明 HTTP 与鉴权入口在工作。
 2. 单独检查 Worker 的启动状态、数据库版本和模型配置。用自己的测试账号问一个不需要工具的问题。真实调用可能产生费用。

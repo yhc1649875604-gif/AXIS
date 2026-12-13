@@ -1,6 +1,6 @@
 # 数据库脚本边界
 
-这里不是自动迁移目录。现有 SQL 以已有的 `agent` 业务表为前提，例如 [ASSET_02](migrations/ASSET_02__verification_identity.sql) 直接修改 `agent.assets`，[P1_04](migrations/P1_04__create_agent_runs.sql) 在原会话体系上增加任务表。当前尚未交付从全新实例到完整可运行环境的一条受验收路径。
+这里不是自动迁移目录。**首次部署**见[空库候选审核与恢复](../../docs/self-hosting.md)。[基础表模板](review/AXIS_EMPTY__base_candidate.sql) 和 [生成顺序](../deploy/prepare.py)只用于独立空库，不允许对存量库执行。多数旧 SQL 以已有的 `agent` 业务表为前提，例如 [ASSET_02](migrations/ASSET_02__verification_identity.sql) 直接修改 `agent.assets`，[P1_04](migrations/P1_04__create_agent_runs.sql) 在原会话体系上增加任务表。当前尚未交付从全新实例到完整可运行环境的一条受验收路径。
 
 | 目录 | 用途 |
 | --- | --- |

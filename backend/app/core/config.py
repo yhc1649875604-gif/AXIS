@@ -51,9 +51,10 @@ class Settings(BaseSettings):
     dp_llm_api_key: str
     dp_llm_base_url: str
     dp_llm_model: str
-    qw_llm_api_key: SecretStr
-    qw_llm_base_url: str
-    qw_llm_model: str
+    # 旧配置仍可读取和脱敏，不注册其他供应商，也不使用其密钥。
+    qw_llm_api_key: SecretStr | None = None
+    qw_llm_base_url: str | None = None
+    qw_llm_model: str | None = None
     jwt_secret_key: SecretStr
     jwt_issuer: str = "ai-agent-platform"
     jwt_audience: str = "ai-agent-api"
@@ -68,19 +69,19 @@ class Settings(BaseSettings):
     remote_mcp_key: SecretStr | None = None
     mcp_oauth_callback_url: str | None = None
     chat_memory: MemoryPolicy = MemoryPolicy()
-    chat_default_model_id: Literal["qwen", "deepseek", "qwen3.8-omni-flash"] = "qwen"
-    summary_model_id: str = "qwen"
-    session_summary_model_id: str | None = None
-    run_summary_model_id: str | None = None
-    memory_model_id: str = "qwen"
-    chat_qwen_budget: ModelBudget = ModelBudget(context_tokens=1_000_000, output_tokens=4_096, safety_tokens=2_048)
-    memory_qwen_budget: ModelBudget = ModelBudget(context_tokens=1_000_000, output_tokens=22_000)
+    chat_default_model_id: Literal["deepseek"] = "deepseek"
+    summary_model_id: Literal["deepseek"] = "deepseek"
+    session_summary_model_id: Literal["deepseek"] | None = None
+    run_summary_model_id: Literal["deepseek"] | None = None
+    memory_model_id: Literal["deepseek"] = "deepseek"
+    chat_qwen_budget: ModelBudget | None = None
+    memory_qwen_budget: ModelBudget | None = None
     deepseek_tokenizer_path: Path | None = None
     memory_deepseek_budget: ModelBudget = ModelBudget(context_tokens=1_048_576, output_tokens=30_000)
     chat_deepseek_budget: ModelBudget = ModelBudget(context_tokens=1_048_576, output_tokens=8_192, safety_tokens=2_048)
-    chat_omni_budget: ModelBudget = ModelBudget(context_tokens=1_000_000, output_tokens=4_096, safety_tokens=4_096)
+    chat_omni_budget: ModelBudget | None = None
     chat_media_enabled: bool = False
-    chat_omni_model: str = "qwen3.8-omni-flash"
+    chat_omni_model: str | None = None
     # 阿里云 OSS 配置
     # OSS 配置
     oss_region: str

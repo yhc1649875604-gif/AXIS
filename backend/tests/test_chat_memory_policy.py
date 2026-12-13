@@ -173,7 +173,7 @@ async def test_summary_json_binding_and_sdk_finish_reason(finish):
             use_responses_api=False,
         )
         registry = ModelRegistry(
-            [ModelEntry("qwen", "Qwen", model)], summary_json_schema=True
+            [ModelEntry("qwen", "Qwen", model)], summary_json_schema=True, summary_model_id="qwen"
         )
         service = ChatMemoryService(
             None, registry.get_summary_model, registry.get_budget, MemoryPolicy()

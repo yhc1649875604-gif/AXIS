@@ -1,0 +1,68 @@
+# 单机 Linux/amd64，本机回环访问。复用已审核的独立 PostgreSQL，不部署或迁移数据库。
+name: axis-local
+x-service: &service
+  image: axis-local:source
+  pull_policy: never
+  platform: linux/amd64
+  user: '10001:10001'
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  # 保留现有 RAG 双端回环限制，不把容器网桥来源当成本机。
+  network_mode: host
+  env_file:
+    - path: .env.example
+      format: raw
+    - path: deploy/local/runtime.env
+      format: raw
+    - path: deploy/local/target.env
+      format: raw
+  stop_grace_period: 45s
+
+services:
+  preflight:
+    <<: *service
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    tmpfs: ['/tmp:size=16m,mode=0700,uid=10001,gid=10001,nosuid,nodev,noexec']
+    command: [python, -m, deploy.preflight]
+  api:
+    <<: *service
+    depends_on:
+      preflight: { condition: service_completed_successfully }
+    volumes: &shared
+      - type: volume
+        source: ipc
+        target: /tmp
+        volume: { nocopy: true }
+    command: [python, -m, uvicorn, app.main:app, --host, 127.0.0.1, --port, '8000', --workers, '1', --no-proxy-headers, --no-access-log]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import http.client as h, sys;
+          c=h.HTTPConnection('127.0.0.1',8000,timeout=3);
+          c.request('GET','/api/models');
+          sys.exit(c.getresponse().status != 401)
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+  worker:
+    <<: *service
+    depends_on:
+      api: { condition: service_healthy }
+    volumes: *shared
+    command: [python, -m, app.harness.workers.harness_worker]
+
+volumes:
+  ipc:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=134217728,uid=10001,gid=10001,mode=0700,nosuid,nodev,noexec

@@ -60,7 +60,7 @@ async def add_conversations_r(
     user_id: int,
     title: str,
     project_id=None,
-    model_id: str = "qwen",
+    model_id: str = "deepseek",
 ) -> Conversation:
     conversation = Conversation(
         user_id=user_id,

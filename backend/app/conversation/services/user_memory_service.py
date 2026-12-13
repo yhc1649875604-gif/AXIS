@@ -7,7 +7,8 @@ from app.conversation.repositories.user_memory_repository import find_user_memor
 from app.conversation.schemas.user_memory import (
     CONTENT_BYTES, CONTENT_TOKENS, KEY_POINTS_BYTES, KEY_POINTS_TOKENS, UserMemoryView,
 )
-from app.llm.services.model_factory import dashscope_count
+from app.core.config import settings
+from app.llm.services.deepseek_tokenizer import deepseek_token_counter
 from app.core.exceptions import ChatRunError
 
 
@@ -20,11 +21,10 @@ CREDENTIAL_PATTERN = re.compile(
 def validate_document(key_points, content, *, count_tokens=None):
     from app.harness.runtime.harness_model_request import known_model_secrets
 
-    # A stable local vocabulary defines document size. The configured maintenance
-    # model adds its own limits before generation when it uses a different tokenizer.
     if count_tokens is None:
-        def count_tokens(text):
-            return dashscope_count("qwen-plus", text)
+        path = settings.deepseek_tokenizer_path
+        # 与 ModelEntry.estimate_tokens 一致。未提供可信词表时按 UTF-8 字节数保守估计。
+        count_tokens = deepseek_token_counter(path) if path else lambda text: len(text.encode("utf-8"))
     if (len(key_points.encode("utf-8")) > KEY_POINTS_BYTES or len(content.encode("utf-8")) > CONTENT_BYTES
             or count_tokens(key_points) > KEY_POINTS_TOKENS or count_tokens(content) > CONTENT_TOKENS
             or (not content.strip() and key_points.strip())):

@@ -17,7 +17,7 @@ WORKER = Path(__file__).resolve().parents[1] / "workers" / "provider_media_worke
 
 
 class ProviderAdapter:
-    """以已验证的 Asset 快照生成仅存于本轮内存的 Model Studio 内容块。"""
+    """以已验证的 Asset 快照生成仅存于本轮内存的模型输入内容块。"""
 
     def __init__(self, registry, sessions, verified):
         self.registry = registry

@@ -184,7 +184,7 @@ export const api = {
     const models = result.map(({ id, name, media, available, unavailable_reason, media_mime_types, media_unavailable_reason, harness_enabled, harness_available, provider }) => ({
       id, name, available: harness_enabled === true ? harness_available === true : available !== false,
       harnessEnabled: harness_enabled === true,
-      provider: provider === 'dashscope' ? '阿里云百炼' : provider === 'deepseek' ? 'DeepSeek' : undefined,
+      provider: provider === 'deepseek' ? 'DeepSeek' : undefined,
       unavailableReason: typeof unavailable_reason === 'string' ? unavailable_reason : undefined,
       mediaUnavailableReason: typeof media_unavailable_reason === 'string' ? media_unavailable_reason : undefined,
       mediaMimeTypes: media_mime_types && typeof media_mime_types === 'object' ? media_mime_types : undefined,

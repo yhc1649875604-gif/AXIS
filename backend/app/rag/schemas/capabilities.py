@@ -4,6 +4,8 @@ from pydantic import BaseModel
 
 CapabilityReason = Literal[
     "rag_disabled",
+    "rag_not_configured",
+    "retrieval_worker_unavailable",
     "owner_required",
     "knowledge_base_disabled",
     "import_unavailable",

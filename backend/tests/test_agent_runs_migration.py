@@ -141,7 +141,7 @@ def seed(conn):
 
     def conversation(owner):
         return conn.execute(
-            "INSERT INTO agent.conversations (user_id, title) VALUES (%s, '隔离用例') "
+            "INSERT INTO agent.conversations (user_id, title, model_id) VALUES (%s, '隔离用例', 'qwen') "
             "RETURNING id",
             (owner,),
         ).fetchone()[0]
@@ -569,7 +569,7 @@ async def test_history_same_timestamp_keyset(run_sessions):
 
 
 @pytest.mark.asyncio
-async def test_omni_list_switch_route_snapshot_and_historical_media(
+async def test_deepseek_only_switch_legacy_chat_snapshot_and_historical_media(
     event_sessions, monkeypatch
 ):
     from types import SimpleNamespace
@@ -577,8 +577,6 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
 
     import httpx
     from fastapi import FastAPI
-    from langchain_core.language_models.fake_chat_models import FakeListChatModel
-    from pydantic import SecretStr
     from sqlalchemy import select
 
     from app.harness.routers.agent_chat_controller import chat_run_error
@@ -598,22 +596,12 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
     sessions, refs, conninfo = event_sessions
     monkeypatch.setattr(harness_chat, "harness_conninfo", lambda _: conninfo)
     scope = repo.RunScope(refs["user_id"], refs["conversation_id"])
-    canonical = "qwen3.8-omni-flash"
-    monkeypatch.setattr(
-        model_factory.settings,
-        "qw_llm_base_url",
-        "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    )
-    monkeypatch.setattr(
-        model_factory.settings, "qw_llm_api_key", SecretStr("synthetic-key")
-    )
+    canonical = "deepseek"
+    monkeypatch.setattr(model_factory.settings, "dp_llm_base_url", "https://api.deepseek.com")
+    monkeypatch.setattr(model_factory.settings, "dp_llm_model", "deepseek-v4-pro")
+    monkeypatch.setattr(model_factory.settings, "dp_llm_api_key", "synthetic-key")
+    monkeypatch.setattr(model_factory.settings, "deepseek_tokenizer_path", None)
     monkeypatch.setattr(model_factory.settings, "chat_media_enabled", True)
-    monkeypatch.setattr(model_factory.settings, "chat_omni_model", canonical)
-    monkeypatch.setattr(
-        model_factory,
-        "_model",
-        lambda name, *args, **kwargs: FakeListChatModel(responses=[name]),
-    )
     registry = model_factory.build_model_registry()
     service = harness_chat.HarnessChat(sessions, registry, None, model_factory.settings)
 
@@ -639,29 +627,13 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
             transport=httpx.ASGITransport(app=web), base_url="http://test"
         ) as client:
             entries = (await client.get("/api/models")).json()
-            omni = next(row for row in entries if row["id"] == canonical)
-            assert omni["name"] == "qwen3.8-omni-flash" and omni["available"]
-            assert set(omni["input_modalities"]) == {
-                "text",
-                "audio",
-                "file",
-                "image",
-                "video",
-            }
-            assert (
-                omni["output_modalities"] == ["text"]
-                and omni["provider"] == "dashscope"
-            )
-            assert omni["media_mime_types"]["image"] == [
-                "image/jpeg",
-                "image/png",
-                "image/webp",
-            ]
-            assert omni["media_unavailable_reason"] is None
-            for model in ("qwen", "deepseek"):
-                entry = next(row for row in entries if row["id"] == model)
-                assert not {"image", "audio", "video"} & set(entry["media"])
-            assert not any(row["id"] == "qwen-omni" for row in entries)
+            assert [row["id"] for row in entries] == [canonical]
+            assert entries[0]["provider"] == canonical and entries[0]["available"]
+            assert entries[0]["input_modalities"] == ["text", "file"]
+            assert entries[0]["output_modalities"] == ["text"]
+            assert entries[0]["media_unavailable_reason"] is None
+            for legacy in ("qwen", "qwen3.8-omni-flash"):
+                assert (await client.patch(route + "/model", json={"model_id": legacy})).status_code == 422
             original = await client.patch(
                 route + "/model", json={"model_id": canonical}
             )
@@ -680,8 +652,8 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
             claimed = await service.runs.claim(scope, accepted.run_id, timedelta(seconds=30), protocol=RunProtocol.HARNESS)
             assert claimed.model_id == canonical
             assert (
-                await client.patch(route + "/model", json={"model_id": "deepseek"})
-            ).status_code == 200
+                await client.patch(route + "/model", json={"model_id": "qwen"})
+            ).status_code == 422
             outcome = await service.runs.complete(scope, claimed.id, claimed.generation,
                 [{"type": "text", "text": canonical}], protocol=RunProtocol.HARNESS,
                 result_completeness="complete")
@@ -692,7 +664,7 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
             assert replay.json()["run_id"] == accepted.run_id
             conflict = await client.post(
                 route + "/chat",
-                json=request.model_copy(update={"model_id": "deepseek"}).model_dump(
+                json=request.model_copy(update={"model_id": "qwen"}).model_dump(
                     mode="json"
                 ),
             )
@@ -735,15 +707,15 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
                 sessions, text_registry, None, model_factory.settings
             )
             assert not text_registry.has_media_models
-            text_omni = next(
+            text_only = next(
                 row
                 for row in (await client.get("/api/models")).json()
                 if row["id"] == canonical
             )
-            assert text_omni["available"] and text_omni["input_modalities"] == ["text"]
+            assert text_only["available"] and text_only["input_modalities"] == ["text"]
             assert (
-                not text_omni["media"]
-                and "CHAT_MEDIA_ENABLED=true" in text_omni["media_unavailable_reason"]
+                not text_only["media"]
+                and "CHAT_MEDIA_ENABLED=true" in text_only["media_unavailable_reason"]
             )
             assert (
                 await client.patch(route + "/model", json={"model_id": canonical})
@@ -760,12 +732,12 @@ async def test_omni_list_switch_route_snapshot_and_historical_media(
             assert rejected_media.json()["code"] == "media_disabled"
             assert (
                 rejected_media.json()["message"]
-                == text_omni["media_unavailable_reason"]
+                == text_only["media_unavailable_reason"]
             )
 
             monkeypatch.setattr(
                 model_factory.settings,
-                "qw_llm_base_url",
+                "dp_llm_base_url",
                 "https://unapproved.invalid/v1",
             )
             web.state.model_registry = model_factory.build_model_registry()

@@ -48,9 +48,7 @@ class RetrievalProfile(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     threshold: float = Field(default=RAG_THRESHOLD, ge=0, le=1)
     max_filter_bytes: int = Field(ge=65, le=65536)
-    consumer_tokenizer_mode: Literal["huggingface", "dashscope-qwen-plus"] = (
-        "huggingface"
-    )
+    consumer_tokenizer_mode: Literal["huggingface", "deepseek"] = "deepseek"
     consumer_tokenizer_path: Path | None = None
     consumer_tokenizer_sha256: Digest
     request_seconds: float = Field(gt=0, le=30, allow_inf_nan=False)
@@ -90,7 +88,7 @@ class RemoteModelEndpoint(BaseModel):
 
 class RagSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    mode: Literal["disabled", "development"] = "disabled"
+    mode: Literal["disabled", "development"] = "development"
     source_credentials: SourceOssCredentials | None = None
     source_upload_role_arn: str | None = None
     import_parser: ImportParserProfile | None = None

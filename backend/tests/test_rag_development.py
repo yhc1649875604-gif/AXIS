@@ -43,36 +43,29 @@ def test_development_requires_separate_vector_scope_identity_and_private_network
     assert not development_target(config)
 
 
-def test_model_registry_preserves_protocol_capabilities_without_rag_supplier_policy(
-    monkeypatch,
-):
+def test_registry_only_registers_deepseek_even_with_legacy_settings(monkeypatch):
     from pydantic import SecretStr
-
     from app.llm.services.model_factory import build_model_registry
 
-    monkeypatch.setattr(settings, "qw_llm_api_key", SecretStr("configured-test-key"))
-    monkeypatch.setattr(settings, "qw_llm_model", "qwen-plus")
+    monkeypatch.setattr(settings, "qw_llm_api_key", SecretStr("legacy-fixture"))
+    monkeypatch.setattr(settings, "qw_llm_base_url", "https://dashscope.aliyuncs.com/compatible-mode/v1")
     monkeypatch.setattr(settings, "dp_llm_model", "deepseek-v4-pro")
-    monkeypatch.setattr(settings, "chat_omni_model", "qwen3.8-omni-flash")
-    monkeypatch.setattr(
-        settings, "qw_llm_base_url", "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    )
     monkeypatch.setattr(settings, "dp_llm_base_url", "https://api.deepseek.com/v1")
+    monkeypatch.setattr(settings, "dp_llm_api_key", "deepseek-fixture")
+    monkeypatch.setattr(settings, "deepseek_tokenizer_path", None)
     registry = build_model_registry()
-    assert all(item["supports_rag_context"] for item in registry.list_models())
-    assert registry.get_entry("qwen").supports_tools
-    assert registry.get_entry("deepseek").supports_tools
-    assert not registry.get_entry("qwen3.8-omni-flash").supports_tools
-
-    monkeypatch.setattr(
-        settings, "qw_llm_base_url", "https://example.test/compatible-mode/v1"
-    )
+    assert [item["id"] for item in registry.list_models()] == ["deepseek"]
+    entry = registry.get_entry("deepseek")
+    assert entry.supports_rag_context and entry.supports_tools and entry.provider == "deepseek"
+    assert registry.get_summary_model() is entry.model
+    for old in ("qwen", "qwen3.8-omni-flash"):
+        with pytest.raises(ValueError):
+            registry.get_entry(old)
     monkeypatch.setattr(settings, "dp_llm_base_url", "https://example.test/v1")
-    changed = build_model_registry()
-    for model in ("qwen", "deepseek"):
-        assert changed.get_entry(model).supports_rag_context
-        assert not changed.get_entry(model).supports_tools
-    assert changed.get_entry("qwen3.8-omni-flash").model is None
+    assert not build_model_registry().list_models()[0]["available"]
+    monkeypatch.setattr(settings, "dp_llm_base_url", "https://api.deepseek.com")
+    monkeypatch.setattr(settings, "dp_llm_api_key", "your_deepseek_key")
+    assert not build_model_registry().list_models()[0]["available"]
 
 
 @pytest.mark.asyncio
@@ -95,3 +88,18 @@ async def test_development_http_only_accepts_loopback(monkeypatch):
             base_url=f"http://{server}:8000",
         ) as api:
             assert (await api.get("/")).status_code == expected
+
+
+def test_deepseek_defaults_and_wordlist_guard(tmp_path):
+    from app.core.config import Settings
+    from app.llm.services.deepseek_tokenizer import deepseek_token_counter
+
+    defaults = Settings.model_fields
+    for key in ("chat_default_model_id", "memory_model_id", "summary_model_id"):
+        assert defaults[key].default == "deepseek"
+    for key in ("qw_llm_api_key", "qw_llm_base_url", "qw_llm_model"):
+        assert not defaults[key].is_required()
+    wordlist = tmp_path / "different.json"
+    wordlist.write_text("{}")
+    with pytest.raises(ValueError, match="词表"):
+        deepseek_token_counter(wordlist)
