@@ -1,0 +1,13 @@
+{
+  "threshold": 0.15,
+  "threshold_version": "rag-v1.0-independent-01",
+  "max_scope_pairs": 32,
+  "max_filter_bytes": 4096,
+  "consumer_tokenizer_mode": "dashscope-qwen-plus",
+  "consumer_tokenizer_path": null,
+  "consumer_tokenizer_sha256": "58323c283df4634306ecc9037f071a941c6b09eb497941dab0751483ce086db7",
+  "request_seconds": 30.0,
+  "evidence_tokens": 6000,
+  "evidence_bytes": 262144,
+  "allow_dense_only": false
+}

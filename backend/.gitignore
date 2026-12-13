@@ -1,0 +1,35 @@
+# 本地环境配置
+.env
+.env.*
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 允许提交配置模板
+!.env.example
+
+# Python 本地环境与构建产物
+deploy/wheels/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# 编辑器、系统与本地运行产物
+.idea/
+.vscode/
+.DS_Store
+*.log
+*.dump
+*.pgdump

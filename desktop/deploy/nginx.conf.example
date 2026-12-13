@@ -1,0 +1,21 @@
+# 后续部署参考；按实际域名与目录调整，不会自动启用。
+server {
+    listen 8080;
+    server_name localhost;
+    root /var/www/axis/dist;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # /backend/conversations/42/chat/stream -> FastAPI /conversations/42/chat/stream
+    location /backend/ {
+        proxy_pass http://127.0.0.1:8000/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $proxy_host;
+        proxy_buffering off;
+        gzip off;
+        proxy_read_timeout 125s;
+    }
+}

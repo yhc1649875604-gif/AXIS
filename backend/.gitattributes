@@ -1,0 +1,8 @@
+# 用 git archive 打包审核后的提交。实际环境文件和私钥不进入归档。
+.env export-ignore
+.env.* export-ignore
+.env.example -export-ignore
+*.pem export-ignore
+*.key export-ignore
+*.p12 export-ignore
+*.pfx export-ignore

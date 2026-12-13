@@ -1,0 +1,15 @@
+# P5.R07 解析专用 CPU 环境，独立于 API、在线模型 Worker。
+docling==2.152.0
+docling-core==2.108.0
+docling-ibm-models==4.0.4
+docling-parse==7.28.0
+markdown-it-py==4.3.0
+numpy==2.5.5
+onnxruntime==1.32.0
+openpyxl==3.1.5
+pillow==13.0.0
+psutil==7.2.2
+pypdfium2==5.15.2
+rapidocr==3.10.0
+torch==2.15.0
+transformers==5.24.1

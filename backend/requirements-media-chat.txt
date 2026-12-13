@@ -1,0 +1,2 @@
+-r requirements-asset-validation.txt
+pypdf==7.0.0

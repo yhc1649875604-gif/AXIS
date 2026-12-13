@@ -1,0 +1,16 @@
+# 需允许构建器遍历模块目录；只放入应用源码、内置技能和部署自检所需文件。
+**
+!app/
+app/**/*.*
+!app/**/*.py
+!app/sandbox/workers/quota_volume.sh
+!app/skills/*/SKILL.md
+app/**/__pycache__
+app/**/.*
+app/**/id_*
+app/**/credentials
+app/**/secrets
+!deploy/linux-amd64.lock
+!deploy/wheels/*.whl
+!deploy/verify.py
+!deploy/preflight.py

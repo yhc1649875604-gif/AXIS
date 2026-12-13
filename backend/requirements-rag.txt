@@ -1,0 +1,12 @@
+# P5.R01 隔离实测环境。API 元数据核验只导入 pymilvus。
+pymilvus==2.6.18
+# V1.0 独立验收固定的 Qwen-plus 本地证据 Tokenizer，只读取 SDK 内置词表。
+dashscope==2.0.4
+# CPU FP32 模型探针，不加入 FastAPI 进程。
+FlagEmbedding==1.4.2
+numpy==2.5.3
+scipy==1.18.1
+sentencepiece==0.2.3
+tokenizers==0.23.3
+torch==2.15.0
+transformers==5.24.0

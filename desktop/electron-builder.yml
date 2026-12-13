@@ -1,0 +1,27 @@
+appId: com.axis.workbench
+productName: AXIS
+directories:
+  output: release
+files:
+  - out/**
+  - "!out/native/**"
+  - package.json
+extraResources:
+  - from: build/icon.png
+    to: axis-icon.png
+mac:
+  extraResources:
+    - from: out/native/axis-project-files
+      to: axis-project-files
+  target: dmg
+  category: public.app-category.productivity
+  icon: build/icon.png
+win:
+  extraResources:
+    - from: out/native/axis-project-files.exe
+      to: axis-project-files.exe
+  target: nsis
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

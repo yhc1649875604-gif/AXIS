@@ -1,0 +1,7 @@
+# OSS Worker 直接依赖，需与后端基础环境一起安装。版本已通过当前验证回归测试。
+alibabacloud-oss-v2==1.4.1
+Pillow==13.0.0
+pillow-heif==1.8.1
+pikepdf==10.17.0
+av==18.1.0
+openpyxl==3.1.5

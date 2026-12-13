@@ -1,0 +1,39 @@
+{
+  "name": "fastapi-workbench",
+  "version": "1.0.4",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build-project-files.mjs && electron-vite dev --watch",
+    "dev:web": "vite --host 127.0.0.1",
+    "typecheck": "vue-tsc -b",
+    "test": "node --test tests/*.test.mjs",
+    "build": "npm run typecheck && electron-vite build && node scripts/build-project-files.mjs",
+    "preview": "electron-vite preview",
+    "build:web": "npm run typecheck && vite build",
+    "pack:mac": "npm run build && electron-builder --mac",
+    "pack:win": "npm run build && node scripts/build-project-files.mjs --win && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "ali-oss": "^6.23.0",
+    "diff": "9.0.0",
+    "dompurify": "3.5.1",
+    "jwt-decode": "^4.0.0",
+    "lucide-vue-next": "^0.468.0",
+    "marked": "^16.4.1",
+    "vue": "^3.5.22"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.1",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "electron-vite": "5.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.12",
+    "vue-tsc": "^3.1.1"
+  },
+  "description": "AXIS 桌面 AI Agent 工作台",
+  "main": "./out/main/index.js"
+}
